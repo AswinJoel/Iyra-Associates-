@@ -1,0 +1,17 @@
+<!-- Reference HTML email template structure used by EmailService.gs -->
+<div class="iyra-email-shell">
+  <div class="iyra-email-header">
+    <div class="iyra-firm">{{firm_name}}</div>
+    <div class="iyra-subtitle">Client Follow-up &amp; Compliance Desk</div>
+  </div>
+  <div class="iyra-email-body">
+    <div class="iyra-highlight">
+      <strong>{{obligation_type}}:</strong> {{reference}} &nbsp;|&nbsp; <strong>Due:</strong> {{due_date}}
+    </div>
+    <div class="iyra-copy">{{body_paragraphs}}</div>
+  </div>
+  <div class="iyra-email-footer">
+    Automated compliance reminder from {{firm_name}}. Reply STOP to opt out.
+  </div>
+</div>
+

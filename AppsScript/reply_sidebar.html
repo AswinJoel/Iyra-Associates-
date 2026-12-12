@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 13px; color: #1f2937; margin: 14px; background: #f8fafc; }
+    h3 { margin: 0 0 10px 0; color: #1e3a8a; font-size: 16px; }
+    label { display: block; font-weight: 600; margin: 10px 0 4px 0; font-size: 12px; color: #374151; }
+    select, textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #fff; }
+    textarea { min-height: 82px; resize: vertical; }
+    .btn { display: inline-block; padding: 8px 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; margin-top: 10px; }
+    .btn-primary { background: #1e3a8a; color: #fff; width: 100%; }
+    .btn-approve { background: #15803d; color: #fff; width: 48%; }
+    .btn-reject { background: #b91c1c; color: #fff; width: 48%; float: right; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 14px; display: none; }
+    .kv { margin: 5px 0; font-size: 12px; }
+    .kv strong { color: #111827; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dbeafe; color: #1e40af; }
+    .pill-stop { background: #fee2e2; color: #991b1b; }
+    .samples { margin-top: 8px; font-size: 11px; color: #475569; }
+    .samples a { color: #2563eb; cursor: pointer; display: block; margin-top: 3px; text-decoration: underline; }
+    .status-msg { margin-top: 10px; font-size: 12px; font-weight: 600; color: #0f766e; }
+  </style>
+</head>
+<body>
+  <h3>Client Reply Analyzer</h3>
+  <p style="margin:0 0 10px 0;font-size:12px;color:#475569;">Paste a client's WhatsApp or email reply. Gemini / Claude AI suggests the status &amp; follow-up date for staff approval (STOP triggers immediate opt-out).</p>
+
+  <label for="obligationSelect">Select Obligation</label>
+  <select id="obligationSelect"><option>Loading...</option></select>
+
+  <label for="channelSelect">Channel</label>
+  <select id="channelSelect">
+    <option value="WhatsApp">WhatsApp</option>
+    <option value="Email">Email</option>
+  </select>
+
+  <label for="replyText">Client Reply</label>
+  <textarea id="replyText" placeholder="Paste client message here..."></textarea>
+
+  <div class="samples">
+    Quick demo examples:
+    <a onclick="fillSample('I will send Form 16 next week.')">1. "I will send Form 16 next week."</a>
+    <a onclick="fillSample('I already filed my ITR through another CA.')">2. "I already filed my ITR through another CA."</a>
+    <a onclick="fillSample('I do not have salary income this year.')">3. "I do not have salary income this year."</a>
+    <a onclick="fillSample('STOP')">4. "STOP"</a>
+    <a onclick="fillSample('I have already paid my insurance premium.')">5. "I have already paid my insurance premium."</a>
+    <a onclick="fillSample('I will maintain sufficient balance for my SIP.')">6. "I will maintain sufficient balance for my SIP."</a>
+  </div>
+
+  <button class="btn btn-primary" onclick="runAnalysis()">Analyze Reply</button>
+
+  <div id="resultCard" class="card">
+    <div style="margin-bottom:8px;">
+      <span id="intentPill" class="pill">INTENT</span>
+      <span id="confText" style="float:right;font-size:11px;color:#64748b;"></span>
+    </div>
+    <div class="kv"><strong>Suggested Status:</strong> <span id="sugStatus"></span></div>
+    <div class="kv"><strong>Next Reminder Date:</strong> <span id="sugDate"></span></div>
+    <div class="kv"><strong>Staff Action:</strong> <span id="sugAction"></span></div>
+    <div class="kv"><strong>Explanation:</strong> <span id="sugExplain"></span></div>
+    <div id="approvalButtons" style="margin-top:10px;overflow:hidden;">
+      <button class="btn btn-approve" onclick="decide(true)">Approve &amp; Apply</button>
+      <button class="btn btn-reject" onclick="decide(false)">Reject</button>
+    </div>
+  </div>
+
+  <div id="statusMsg" class="status-msg"></div>
+
+  <script>
+    var currentSuggestionId = '';
+
+    google.script.run
+      .withSuccessHandler(function (items) {
+        var sel = document.getElementById('obligationSelect');
+        sel.innerHTML = '';
+        if (!items || !items.length) {
+          var emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = 'No obligations found (Run Generate Demo Data first)';
+          sel.appendChild(emptyOpt);
+          return;
+        }
+        items.forEach(function (it) {
+          var opt = document.createElement('option');
+          opt.value = it.obligationId;
+          opt.textContent = it.label;
+          sel.appendChild(opt);
+        });
+      })
+      .withFailureHandler(function (err) {
+        document.getElementById('statusMsg').textContent = 'Failed loading obligations: ' + (err && err.message ? err.message : err);
+      })
+      .getObligationOptionsForSidebar();
+
+    function fillSample(text) {
+      document.getElementById('replyText').value = text;
+    }
+
+    function runAnalysis() {
+      var oblId = document.getElementById('obligationSelect').value;
+      var ch = document.getElementById('channelSelect').value;
+      var txt = (document.getElementById('replyText').value || '').trim();
+      if (!oblId) {
+        document.getElementById('statusMsg').textContent = 'Please select an obligation first.';
+        return;
+      }
+      if (!txt) {
+        document.getElementById('statusMsg').textContent = 'Please paste a client reply before analyzing.';
+        return;
+      }
+      document.getElementById('statusMsg').textContent = 'Analyzing reply...';
+      document.getElementById('resultCard').style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.success) {
+            document.getElementById('statusMsg').textContent = 'Error: ' + (res ? res.error : 'Unknown error');
+            return;
+          }
+          currentSuggestionId = res.suggestionId;
+          var a = res.analysis;
+          var pill = document.getElementById('intentPill');
+          pill.textContent = a.detected_intent;
+          pill.className = res.autoAppliedOptOut ? 'pill pill-stop' : 'pill';
+          document.getElementById('confText').textContent = 'Confidence: ' + Math.round((a.confidence || 0) * 100) + '%';
+          document.getElementById('sugStatus').textContent = a.suggested_status;
+          document.getElementById('sugDate').textContent = a.suggested_next_reminder_date || '(Stop / None)';
+          document.getElementById('sugAction').textContent = a.suggested_staff_action;
+          document.getElementById('sugExplain').textContent = a.explanation;
+          document.getElementById('approvalButtons').style.display = res.requiresApproval ? 'block' : 'none';
+          document.getElementById('resultCard').style.display = 'block';
+          document.getElementById('statusMsg').textContent = res.autoAppliedOptOut
+            ? 'STOP detected: Client immediately marked Opted out.'
+            : 'Suggestion ' + res.suggestionId + ' ready for staff approval.';
+        })
+        .withFailureHandler(function (err) {
+          document.getElementById('statusMsg').textContent = 'Error: ' + err.message;
+        })
+        .analyzeClientReply(txt, oblId, ch);
+    }
+
+    function decide(approved) {
+      if (!currentSuggestionId) return;
+      document.getElementById('statusMsg').textContent = 'Applying decision...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          document.getElementById('statusMsg').textContent = res.message;
+          document.getElementById('approvalButtons').style.display = 'none';
+        })
+        .withFailureHandler(function (err) {
+          document.getElementById('statusMsg').textContent = 'Error applying decision: ' + (err && err.message ? err.message : err);
+        })
+        .applyReplySuggestion(currentSuggestionId, approved, 'Staff (Sidebar)');
+    }
+  </script>
+</body>
+</html>

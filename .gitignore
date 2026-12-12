@@ -1,0 +1,16 @@
+# Local clasp binding (do not commit personal scriptId)
+AppsScript/.clasp.json
+.clasprc.json
+
+# Secrets, environment files, and client spreadsheets
+.env
+.env.*
+*.xlsx
+*.xls
+*.csv
+*.pdf
+
+# Dependencies and OS files
+node_modules/
+.DS_Store
+Thumbs.db
