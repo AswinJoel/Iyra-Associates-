@@ -9,6 +9,8 @@
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Iyra Automation')
+    .addItem('0. Open Interactive Dashboard', 'openInteractiveDashboard')
+    .addSeparator()
     .addItem('1. Initialize System', 'menuInitializeSystem')
     .addItem('2. Generate Demo Data', 'menuSeedDemoData')
     .addSeparator()

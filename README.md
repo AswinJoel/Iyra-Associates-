@@ -14,6 +14,7 @@ Google Sheets + Apps Script + Gmail + Google Drive + Claude AI automation for tr
   - `AIService.js` — Claude Messages API Form 16 verification + ITR-1/ITR-2 form hint + offline `AI_TEST_MODE` + staff approval handler
   - `ReplyService.js` — Client reply AI classification + immediate `STOP` opt-out + `reply_sidebar.html`
   - `TriggerService.js` — Daily 9:00 AM IST `runDailyWorkflow()` trigger, installable `handleSheetEdit(e)` automation, and staff daily summary email
+  - `WebApp.js` & `dashboard_ui.html` — Editorial Web App dashboard (`doGet`, live KPIs, pipeline & weekly charts, inline status updates, Form 16/reply review queue, and one-click automation triggers)
   - `MigrationService.js` — One-time cleanup & import from legacy `List 2023 to` / `Raw_Import_ITR` sheet (scrubs passwords & PAN+DOB strings, moves misplaced referrers, deduplicates by PAN, isolates PAN/DOB into `Clients_Restricted`)
   - `LogService.js`, `ClientService.js`, `ObligationService.js`, `ValidationService.js`, `DashboardService.js`, `WhatsAppService.js`
 - `tests/run_tests.js` — Offline Node.js verification suite with full Apps Script mocks

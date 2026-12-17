@@ -278,7 +278,14 @@ function createGasMocks() {
     },
     HtmlService: {
       createHtmlOutput: s => ({ setWidth() { return this; }, setHeight() { return this; }, _html: s }),
-      createHtmlOutputFromFile: () => ({ setTitle() { return this; } })
+      createHtmlOutputFromFile: name => ({
+        _name: name,
+        setTitle() { return this; },
+        setWidth() { return this; },
+        setHeight() { return this; },
+        setXFrameOptionsMode() { return this; }
+      }),
+      XFrameOptionsMode: { ALLOWALL: 'ALLOWALL' }
     }
   };
 
@@ -577,7 +584,32 @@ function runAllTests() {
   assert.strictEqual(capturedBody.contents[0].parts[0].inline_data.mime_type, 'application/pdf');
   assert.strictEqual(capturedBody.generationConfig.responseMimeType, 'application/json');
 
+  console.log('8. Testing WebApp UI endpoints (doGet, snapshot, inline status, reply, toggle)...');
+  ctx.seedDemoData(true);
+  ctx.setSettingValue('AI_TEST_MODE', 'TRUE');
+  const htmlOut = ctx.doGet();
+  assert.strictEqual(htmlOut._name, 'dashboard_ui');
+  const snap = ctx.getWebDashboardData();
+  assert.ok(snap.kpis.openCases > 0, 'Web dashboard should report open cases');
+  assert.strictEqual(snap.pipelineByStage.length, 5, 'Should return 5 pipeline stages');
+  assert.strictEqual(snap.weeklyReminders.length, 4, 'Should return 4 weekly buckets');
+  const toggleRes = ctx.webToggleSetting('DRY_RUN_MODE', 'TRUE');
+  assert.strictEqual(toggleRes.ok, true);
+  assert.strictEqual(toggleRes.snapshot.meta.dryRunMode, true);
+  const dryWeb = ctx.webRunDryRun();
+  assert.strictEqual(dryWeb.ok, true);
+  const statusWeb = ctx.webUpdateObligationStatus('OBL-001', 'Received');
+  assert.strictEqual(statusWeb.ok, true);
+  assert.strictEqual(ctx.getObligationById('OBL-001').status, 'Received');
+  const replyWeb = ctx.webAnalyzeReply('I will send Form 16 next week.', 'OBL-004', 'Email');
+  assert.strictEqual(replyWeb.ok, true);
+  assert.ok(replyWeb.snapshot.pendingReplies.length >= 1, 'Pending AI reply should appear in review queue');
+
   console.log('\nALL TESTS PASSED SUCCESSFULLY!');
 }
 
-runAllTests();
+if (require.main === module) {
+  runAllTests();
+} else {
+  module.exports = { createGasMocks, loadAppsScriptIntoContext };
+}
